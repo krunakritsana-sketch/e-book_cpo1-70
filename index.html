@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1e3a8a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+
+  <title>Smart Library พันจ่านักเรียน 70</title>
+  <meta name="description" content="ระบบห้องสมุดอัจฉริยะ Smart Library พันจ่านักเรียน 70">
+
+  <!-- Open Graph: แสดงพรีวิวสวย ๆ เวลาแชร์ลิงก์ใน LINE / Facebook / Messenger -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Smart Library พันจ่านักเรียน 70">
+  <meta property="og:description" content="ระบบห้องสมุดอัจฉริยะ ยืม-คืนหนังสือออนไลน์">
+  <meta property="og:url" content="https://YOUR-DOMAIN.netlify.app/">
+  <meta property="og:image" content="https://YOUR-DOMAIN.netlify.app/cover.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+
+  <style>
+    :root {
+      /* ===== ปรับความสูงแถบ Google ที่ต้องการตัดทิ้ง ===== */
+      --banner-h: 48px;          /* เดสก์ท็อป */
+      --brand: #1e3a8a;
+      --brand-2: #3b82f6;
+    }
+    @media (max-width: 600px) {
+      :root { --banner-h: 64px; } /* มือถือ (ข้อความในแถบมักขึ้น 2 บรรทัด) */
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #ffffff;
+      overscroll-behavior: none;
+      -webkit-text-size-adjust: 100%;
+      -webkit-tap-highlight-color: transparent;
+      font-family: "Sarabun", "Prompt", system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    /* กรอบนอก: เต็มจอ + กันรอยบาก/แถบ Home (safe area) */
+    .wrap {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;                         /* fallback เบราว์เซอร์เก่า */
+      height: calc(var(--vh, 1vh) * 100);    /* fallback ผ่าน JS */
+      height: 100dvh;                        /* เบราว์เซอร์ใหม่: ไม่โดน address bar บัง */
+      padding: env(safe-area-inset-top) env(safe-area-inset-right)
+               env(safe-area-inset-bottom) env(safe-area-inset-left);
+      background: #ffffff;
+    }
+
+    /* กล่องตัดภาพ: ซ่อนแถบ Google ด้านบน */
+    .frame-box {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    #app {
+      display: block;
+      width: 100%;
+      height: calc(100% + var(--banner-h));
+      margin-top: calc(-1 * var(--banner-h));
+      border: 0;
+      outline: none;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    /* ===== Loading screen ===== */
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 24px;
+      text-align: center;
+      color: #fff;
+      background: linear-gradient(135deg, var(--brand) 0%, var(--brand-2) 100%);
+      transition: opacity .6s ease, visibility .6s ease;
+    }
+    #loader.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+
+    .logo {
+      font-size: 64px;
+      line-height: 1;
+      animation: float 2s ease-in-out infinite;
+    }
+    .app-name { font-size: clamp(20px, 5vw, 28px); font-weight: 700; }
+    .app-sub  { font-size: 14px; opacity: .85; }
+
+    .spinner {
+      width: 44px; height: 44px;
+      border: 4px solid rgba(255,255,255,.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .9s linear infinite;
+    }
+
+    #slow {
+      display: none;
+      max-width: 340px;
+      font-size: 14px;
+      line-height: 1.6;
+      background: rgba(255,255,255,.15);
+      padding: 14px 16px;
+      border-radius: 12px;
+    }
+    #slow button {
+      margin-top: 10px;
+      padding: 10px 22px;
+      border: 0;
+      border-radius: 999px;
+      background: #fff;
+      color: var(--brand);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    @keyframes spin  { to { transform: rotate(360deg); } }
+    @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  </style>
+</head>
+<body>
+
+  <!-- Loading screen -->
+  <div id="loader" role="status" aria-live="polite">
+    <div class="logo">📚</div>
+    <div class="app-name">Smart Library</div>
+    <div class="app-sub">พันจ่านักเรียน 70</div>
+    <div class="spinner"></div>
+    <div class="app-sub">กำลังโหลดระบบ...</div>
+    <div id="slow">
+      การเชื่อมต่อช้ากว่าปกติ<br>
+      หากเปิดผ่าน LINE / Facebook / Messenger แล้วไม่ขึ้น
+      ให้แตะเมนู ⋯ แล้วเลือก "เปิดในเบราว์เซอร์"
+      <br><button type="button" id="retryBtn">ลองโหลดใหม่</button>
+    </div>
+  </div>
+
+  <!-- App -->
+  <div class="wrap">
+    <div class="frame-box">
+      <iframe
+        id="app"
+        title="Smart Library พันจ่านักเรียน 70"
+        allow="fullscreen"
+        allowfullscreen
+        scrolling="no"
+        frameborder="0"></iframe>
+    </div>
+  </div>
+
+  <noscript>
+    <iframe src="https://script.google.com/macros/s/AKfycbz7btAlgbVSN2cEtD1h0E-tPdpgRpytIq1F8hyBBfVvtRGIBXBCxggsr5-TXVyP4t0/exec"
+            style="position:fixed;inset:0;width:100%;height:100%;border:0"
+            allow="fullscreen" allowfullscreen></iframe>
+  </noscript>
+
+  <script>
+  (function () {
+    // ================= ตั้งค่า =================
+    var APP_URL = "https://script.google.com/macros/s/AKfycbz7btAlgbVSN2cEtD1h0E-tPdpgRpytIq1F8hyBBfVvtRGIBXBCxggsr5-TXVyP4t0/exec";
+    var FORCE_EXTERNAL_IN_LINE = false; // true = เปิดจาก LINE แล้วเด้งไปเบราว์เซอร์ภายนอกอัตโนมัติ
+    var SLOW_TIMEOUT = 20000;           // ms ก่อนแสดงข้อความ "โหลดช้า"
+    var MAX_LOADER   = 30000;           // ms ซ่อน loader แน่นอน กันค้าง
+    // ===========================================
+
+    var ua = navigator.userAgent || "";
+    var isLine = /\bLine\//i.test(ua);
+
+    // (ตัวเลือก) LINE รองรับพารามิเตอร์ openExternalBrowser=1 — ยังอยู่บนโดเมนของคุณ
+    if (FORCE_EXTERNAL_IN_LINE && isLine) {
+      var u = new URL(location.href);
+      if (!u.searchParams.has("openExternalBrowser")) {
+        u.searchParams.set("openExternalBrowser", "1");
+        location.replace(u.toString());
+        return;
+      }
+    }
+
+    // Fallback 100dvh สำหรับเบราว์เซอร์เก่า
+    function setVH() {
+      document.documentElement.style.setProperty("--vh", (window.innerHeight * 0.01) + "px");
+    }
+    setVH();
+    window.addEventListener("resize", setVH);
+    window.addEventListener("orientationchange", setVH);
+
+    var frame  = document.getElementById("app");
+    var loader = document.getElementById("loader");
+    var slow   = document.getElementById("slow");
+    var done   = false;
+
+    function hideLoader() {
+      if (done) return;
+      done = true;
+      loader.classList.add("hide");
+      setTimeout(function () { loader.parentNode && loader.parentNode.removeChild(loader); }, 700);
+    }
+
+    frame.addEventListener("load", function () {
+      if (frame.getAttribute("src")) setTimeout(hideLoader, 400);
+    });
+
+    // ส่งต่อ query string ไปยัง GAS (เช่น ?page=borrow → e.parameter.page)
+    var params = new URLSearchParams(location.search);
+    params.delete("openExternalBrowser");
+    var qs = params.toString();
+    var finalUrl = APP_URL + (qs ? (APP_URL.indexOf("?") > -1 ? "&" : "?") + qs : "");
+
+    // ตั้ง src หลังผูก event แล้ว เพื่อไม่พลาด onload
+    frame.setAttribute("src", finalUrl);
+
+    setTimeout(function () { if (!done) slow.style.display = "block"; }, SLOW_TIMEOUT);
+    setTimeout(hideLoader, MAX_LOADER);
+
+    document.getElementById("retryBtn").addEventListener("click", function () {
+      slow.style.display = "none";
+      frame.setAttribute("src", finalUrl + (finalUrl.indexOf("?") > -1 ? "&" : "?") + "_r=" + Date.now());
+    });
+  })();
+  </script>
+</body>
+</html>
